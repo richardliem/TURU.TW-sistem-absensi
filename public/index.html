@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>TURU.TW — Absensi</title>
+  <meta name="theme-color" content="#FF6FA5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Quicksand:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <section id="loginView">
+    <div class="wrap">
+      <div class="login-hero">
+        <div class="mark"><span class="dot"></span> TURU<span style="color:var(--muted)">.TW</span></div>
+        <p>Absensi pekerja — clock in / clock out</p>
+      </div>
+      <div class="card">
+        <div class="field">
+          <label for="lgUser">Username</label>
+          <input id="lgUser" type="text" autocomplete="username" autocapitalize="none" placeholder="username kamu" />
+        </div>
+        <div class="field">
+          <label for="lgPass">Password</label>
+          <input id="lgPass" type="password" autocomplete="current-password" placeholder="••••••" />
+        </div>
+        <button class="btn block" id="lgBtn">Masuk</button>
+      </div>
+      <div class="linkrow"><a href="/admin">Halaman admin →</a></div>
+    </div>
+  </section>
+
+  <!-- ============ CLOCK ============ -->
+  <section id="clockView" class="hidden">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><span class="dot"></span> TURU <small>ABSENSI</small></div>
+        <div class="spacer"></div>
+        <div class="who">Halo, <b id="meName">—</b></div>
+        <button class="btn ghost small" id="logoutBtn">Keluar</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="clock-face">
+        <div class="clock-date" id="clkDate">—</div>
+        <div class="clock-time" id="clkTime">--:--:--</div>
+        <div class="clock-tz">WAKTU TAIWAN · UTC+8</div>
+      </div>
+
+      <!-- status sesi -->
+      <div class="status" id="statusBox">
+        <div class="state" id="stState">TIDAK BEKERJA</div>
+        <div class="job-name" id="stJob">—</div>
+        <div class="running hidden" id="stRunning">00:00:00</div>
+        <div class="since hidden" id="stSince"></div>
+      </div>
+
+      <!-- BELUM clock in: pilih pekerjaan -->
+      <div id="pickArea">
+        <div class="section-title">Pilih pekerjaan lalu clock in</div>
+        <div class="job-pick">
+          <button class="job-btn" data-job="LIVE">
+            <div class="ico">🔴</div><div class="lbl">LIVE</div><div class="sub">Siaran langsung</div>
+          </button>
+          <button class="job-btn" data-job="ADMIN">
+            <div class="ico">🗂️</div><div class="lbl">ADMIN</div><div class="sub">Kerja kantor</div>
+          </button>
+        </div>
+        <button class="btn block" id="clockInBtn" disabled>Clock In</button>
+      </div>
+
+      <!-- SEDANG clock in -->
+      <div id="workingArea" class="hidden">
+        <button class="btn btn-clockout block" id="clockOutBtn">Clock Out</button>
+      </div>
+
+      <div class="section-title">Ringkasan bulan ini</div>
+      <div class="toolbar" style="justify-content:center; margin-bottom:12px;">
+        <button class="btn outline small" id="sumPrevMonth">‹</button>
+        <div class="muted mono" id="sumMonthLabel" style="min-width:130px; text-align:center;">—</div>
+        <button class="btn outline small" id="sumNextMonth">›</button>
+      </div>
+      <p class="hint-note">ℹ️ Gaji dihitung per sesi clock in/out, dibulatkan ke bawah ke kelipatan 30 menit (sesi di bawah 30 menit belum terhitung).</p>
+      <div class="kpi-row" id="mySummaryKpi"></div>
+
+      <div class="section-title">Riwayat hari ini</div>
+      <div class="rec-list" id="myToday"><div class="empty">Belum ada catatan hari ini.</div></div>
+
+      <div class="linkrow">
+        <a href="#" id="changePassLink">Ganti password</a>
+        <span id="adminLinkWrap" class="hidden"> · <a href="/admin">Dashboard admin</a></span>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+  <div id="modalRoot"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

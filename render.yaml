@@ -1,0 +1,22 @@
+# Blueprint deploy ke Render.com (gratis/berbayar).
+# Cara pakai: push repo ke GitHub → di Render pilih "New +" → "Blueprint" →
+# arahkan ke repo ini. Render akan membaca file ini otomatis.
+
+services:
+  - type: web
+    name: turu-clock
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node src/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true      # Render buat secret acak otomatis
+      - key: DB_PATH
+        value: /data/turu.db      # database disimpan di persistent disk
+    disk:
+      name: turu-data
+      mountPath: /data            # data absensi tetap tersimpan walau restart
+      sizeGB: 1
