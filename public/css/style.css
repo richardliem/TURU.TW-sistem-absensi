@@ -76,11 +76,12 @@ body::after {
 
 h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -.01em; }
 
-button { font-family: inherit; cursor: pointer; border: none; }
+button { font-family: inherit; cursor: pointer; border: none; touch-action: manipulation; }
 a { color: inherit; }
+a.btn, .tab, .job-btn { touch-action: manipulation; }
 
 /* ---------- Layout dasar ---------- */
-.wrap { max-width: 520px; margin: 0 auto; padding: 18px 16px 48px; }
+.wrap { max-width: 520px; margin: 0 auto; padding: 18px 16px calc(48px + env(safe-area-inset-bottom)); }
 .wrap-wide { max-width: 1100px; }
 
 .topbar {
@@ -91,7 +92,7 @@ a { color: inherit; }
 }
 .topbar-inner {
   max-width: 1100px; margin: 0 auto;
-  padding: 14px 18px;
+  padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
   display: flex; align-items: center; gap: 12px;
 }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
@@ -144,7 +145,7 @@ a { color: inherit; }
 
 /* ---------- Toast ---------- */
 #toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
   background: var(--ink); color: #fff;
   padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 500;
   box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
@@ -169,7 +170,7 @@ a { color: inherit; }
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .field input, .field select {
-  width: 100%; padding: 13px 14px; font-size: 15px; font-family: inherit;
+  width: 100%; padding: 13px 14px; font-size: 16px; font-family: inherit;
   border: 2px solid var(--line); border-radius: var(--radius-sm);
   background: #FFFBFD; color: var(--text);
   box-shadow: inset 0 1px 3px rgba(58,34,68,.05);
@@ -334,7 +335,7 @@ a { color: inherit; }
 /* tabel */
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
 .toolbar .field { margin: 0; }
-.toolbar .field input, .toolbar .field select { padding: 9px 11px; font-size: 14px; }
+.toolbar .field input, .toolbar .field select { padding: 9px 11px; font-size: 16px; }
 
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }

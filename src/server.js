@@ -492,11 +492,16 @@ app.put('/api/members/:id', requireAuth, requireAdmin, (req, res) => {
   db.prepare('UPDATE users SET name = ?, role = ?, active = ?, rate_live = ?, rate_admin = ? WHERE id = ?')
     .run(name, role, active, rateLive, rateAdmin, u.id);
 
-  // Kalau rate berubah, catat histori baru (berlaku mulai hari ini jam Taiwan)
-  // supaya gaji hari-hari yang sudah lewat tetap pakai rate lama.
+  // Kalau rate berubah, catat histori baru. Kalau ini tarif PERTAMA buat
+  // user ini (belum pernah ada rate_history), berlaku surut dari awal supaya
+  // sesi yang sudah tercatat sebelumnya ikut kehitung gajinya. Perubahan
+  // tarif berikutnya tetap berlaku maju ke depan aja, biar gaji hari-hari
+  // yang sudah lewat tidak berubah-ubah.
   if (rateLive !== u.rate_live || rateAdmin !== u.rate_admin) {
+    const hasHistory = db.prepare('SELECT 1 FROM rate_history WHERE user_id = ? LIMIT 1').get(u.id);
+    const effectiveFrom = hasHistory ? taiwanDateString() : '2000-01-01';
     db.prepare('INSERT INTO rate_history (user_id, rate_live, rate_admin, effective_from) VALUES (?, ?, ?, ?)')
-      .run(u.id, rateLive, rateAdmin, taiwanDateString());
+      .run(u.id, rateLive, rateAdmin, effectiveFrom);
   }
 
   const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id);
