@@ -53,40 +53,36 @@ let selectedJob = null;
 
 // ---------- Jam besar (tick tiap detik) ----------
 function tickClock() {
-  document.getElementById('clkTime').textContent = twClock();
-  document.getElementById('clkDate').textContent = twDate();
+  document.getElementById('hdrDate').textContent = twDate();
   if (openRecord) {
-    document.getElementById('stRunning').textContent = elapsedHMS(openRecord.clock_in);
+    document.getElementById('ringTime').textContent = elapsedHMS(openRecord.clock_in);
+  } else {
+    document.getElementById('ringSub').textContent = twClock();
   }
 }
 setInterval(tickClock, 1000);
 
 // ---------- Render status ----------
 function renderStatus() {
-  const box = document.getElementById('statusBox');
-  const stState = document.getElementById('stState');
-  const stJob = document.getElementById('stJob');
-  const stRunning = document.getElementById('stRunning');
-  const stSince = document.getElementById('stSince');
+  const ringCard = document.getElementById('ringCard');
+  const ringTime = document.getElementById('ringTime');
+  const ringSub = document.getElementById('ringSub');
+  const ringState = document.getElementById('ringState');
   const pickArea = document.getElementById('pickArea');
   const workingArea = document.getElementById('workingArea');
 
   if (openRecord) {
-    box.className = 'status ' + (openRecord.job === 'LIVE' ? 'on-live' : 'on-admin');
-    stState.textContent = 'SEDANG BEKERJA';
-    stJob.textContent = openRecord.job;
-    stRunning.classList.remove('hidden');
-    stRunning.textContent = elapsedHMS(openRecord.clock_in);
-    stSince.classList.remove('hidden');
-    stSince.textContent = 'Mulai ' + twHM(openRecord.clock_in);
+    ringCard.className = 'ring-card ' + (openRecord.job === 'LIVE' ? 'on-live' : 'on-admin');
+    ringTime.textContent = elapsedHMS(openRecord.clock_in);
+    ringSub.textContent = openRecord.job;
+    ringState.textContent = 'Sedang bekerja · mulai ' + twHM(openRecord.clock_in);
     pickArea.classList.add('hidden');
     workingArea.classList.remove('hidden');
   } else {
-    box.className = 'status';
-    stState.textContent = 'TIDAK BEKERJA';
-    stJob.textContent = '—';
-    stRunning.classList.add('hidden');
-    stSince.classList.add('hidden');
+    ringCard.className = 'ring-card';
+    ringTime.textContent = 'Clock In';
+    ringSub.textContent = twClock();
+    ringState.textContent = 'Belum clock in hari ini';
     pickArea.classList.remove('hidden');
     workingArea.classList.add('hidden');
     // reset pilihan
@@ -163,6 +159,67 @@ document.getElementById('sumNextMonth').addEventListener('click', () => {
   loadMySummary();
 });
 
+// ---------- Riwayat (tab terpisah, per hari) ----------
+function twDateString(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { ...TW }).format(date);
+}
+function shiftDateString(dateStr, delta) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+let histDate = null; // 'YYYY-MM-DD'
+
+async function loadHistory() {
+  if (!histDate) histDate = twDateString();
+  document.getElementById('histDate').value = histDate;
+  const box = document.getElementById('histList');
+  box.innerHTML = '<div class="empty">Memuat…</div>';
+  const { records } = await api('/api/records?from=' + histDate + '&to=' + histDate);
+  if (!records.length) {
+    box.innerHTML = '<div class="empty">Tidak ada catatan pada tanggal ini.</div>';
+    return;
+  }
+  box.innerHTML = records.map((r) => `
+    <div class="rec">
+      <span class="tag ${r.job}">${r.job}</span>
+      <div class="times">
+        <div class="range">${twHM(r.clock_in)} — ${r.clock_out ? twHM(r.clock_out) : '<span class="live-now">berjalan</span>'}</div>
+      </div>
+      <div class="dur">${r.clock_out ? dur(r.duration_minutes) : '•'}</div>
+    </div>
+  `).join('');
+}
+document.getElementById('histDate').addEventListener('change', (e) => {
+  histDate = e.target.value || twDateString();
+  loadHistory();
+});
+document.getElementById('histPrevDay').addEventListener('click', () => {
+  histDate = shiftDateString(histDate || twDateString(), -1);
+  loadHistory();
+});
+document.getElementById('histNextDay').addEventListener('click', () => {
+  histDate = shiftDateString(histDate || twDateString(), 1);
+  loadHistory();
+});
+
+// ---------- Navigasi tab (bottom nav ala app HP) ----------
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+  document.getElementById('tab-' + tab).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelector('.app-main').scrollTop = 0;
+  if (tab === 'riwayat') loadHistory();
+  if (tab === 'ringkasan') loadMySummary();
+}
+document.querySelectorAll('.nav-btn, .quick-card, .see-all').forEach((el) => {
+  el.addEventListener('click', (e) => {
+    if (el.classList.contains('see-all')) e.preventDefault();
+    switchTab(el.dataset.tab);
+  });
+});
+
 // ---------- Aksi clock ----------
 document.querySelectorAll('.job-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -211,10 +268,12 @@ async function doLogin() {
 document.getElementById('lgBtn').addEventListener('click', doLogin);
 document.getElementById('lgPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 
-document.getElementById('logoutBtn').addEventListener('click', async () => {
+async function doLogout() {
   await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
   location.reload();
-});
+}
+document.getElementById('logoutBtn').addEventListener('click', doLogout);
+document.getElementById('logoutBtnProfil').addEventListener('click', doLogout);
 
 // ---------- Ganti password ----------
 document.getElementById('changePassLink').addEventListener('click', (e) => {
@@ -254,7 +313,13 @@ function enterApp() {
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('clockView').classList.remove('hidden');
   document.getElementById('meName').textContent = me.name;
+  const initial = (me.name || '?').trim().charAt(0).toUpperCase();
+  document.getElementById('avatarInitial').textContent = initial;
+  document.getElementById('avatarInitialBig').textContent = initial;
+  document.getElementById('profName').textContent = me.name;
+  document.getElementById('profRole').textContent = me.role === 'admin' ? 'Admin' : 'Pekerja';
   if (me.role === 'admin') document.getElementById('adminLinkWrap').classList.remove('hidden');
+  switchTab('home');
   tickClock();
   loadStatus();
   loadMyToday();

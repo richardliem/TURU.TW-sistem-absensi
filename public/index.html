@@ -36,68 +36,122 @@
     </div>
   </section>
 
-  <!-- ============ CLOCK ============ -->
-  <section id="clockView" class="hidden">
-    <div class="topbar">
-      <div class="topbar-inner">
-        <div class="brand"><span class="dot"></span> TURU <small>ABSENSI</small></div>
-        <div class="spacer"></div>
-        <div class="who">Halo, <b id="meName">—</b></div>
-        <button class="btn ghost small" id="logoutBtn">Keluar</button>
-      </div>
-    </div>
+  <!-- ============ CLOCK (mobile app shell) ============ -->
+  <section id="clockView" class="hidden app-shell">
 
-    <div class="wrap">
-      <div class="clock-face">
-        <div class="clock-date" id="clkDate">—</div>
-        <div class="clock-time" id="clkTime">--:--:--</div>
-        <div class="clock-tz">WAKTU TAIWAN · UTC+8</div>
+    <header class="app-header">
+      <div>
+        <div class="greet">Halo, <span id="meName">—</span></div>
+        <div class="greet-date" id="hdrDate">—</div>
       </div>
-
-      <!-- status sesi -->
-      <div class="status" id="statusBox">
-        <div class="state" id="stState">TIDAK BEKERJA</div>
-        <div class="job-name" id="stJob">—</div>
-        <div class="running hidden" id="stRunning">00:00:00</div>
-        <div class="since hidden" id="stSince"></div>
+      <div class="header-actions">
+        <button class="icon-circle" id="logoutBtn" title="Keluar">⎋</button>
+        <div class="avatar" id="avatarInitial">—</div>
       </div>
+    </header>
 
-      <!-- BELUM clock in: pilih pekerjaan -->
-      <div id="pickArea">
-        <div class="section-title">Pilih pekerjaan lalu clock in</div>
-        <div class="job-pick">
-          <button class="job-btn" data-job="LIVE">
-            <div class="ico">🔴</div><div class="lbl">LIVE</div><div class="sub">Siaran langsung</div>
+    <main class="app-main">
+
+      <!-- ---------- TAB: HOME ---------- -->
+      <div class="tab-panel" id="tab-home">
+
+        <div class="ring-card" id="ringCard">
+          <div class="ring" id="clockRing">
+            <div class="ring-inner">
+              <div class="ring-time" id="ringTime">Clock In</div>
+              <div class="ring-sub" id="ringSub">--:--:--</div>
+            </div>
+          </div>
+          <div class="ring-state" id="ringState">Belum clock in hari ini</div>
+        </div>
+
+        <!-- BELUM clock in: pilih pekerjaan -->
+        <div id="pickArea">
+          <div class="section-title">Pilih pekerjaan</div>
+          <div class="job-pick">
+            <button class="job-btn" data-job="LIVE">
+              <div class="ico">🔴</div><div class="lbl">LIVE</div><div class="sub">Siaran langsung</div>
+            </button>
+            <button class="job-btn" data-job="ADMIN">
+              <div class="ico">🗂️</div><div class="lbl">ADMIN</div><div class="sub">Kerja kantor</div>
+            </button>
+          </div>
+          <button class="btn block" id="clockInBtn" disabled>Clock In</button>
+        </div>
+
+        <!-- SEDANG clock in -->
+        <div id="workingArea" class="hidden">
+          <button class="btn btn-clockout block" id="clockOutBtn">Clock Out</button>
+        </div>
+
+        <div class="quick-row">
+          <button class="quick-card" data-tab="riwayat">
+            <div class="quick-ico">🕓</div>
+            <div class="quick-lbl">Riwayat</div>
           </button>
-          <button class="job-btn" data-job="ADMIN">
-            <div class="ico">🗂️</div><div class="lbl">ADMIN</div><div class="sub">Kerja kantor</div>
+          <button class="quick-card" data-tab="ringkasan">
+            <div class="quick-ico">📊</div>
+            <div class="quick-lbl">Ringkasan</div>
           </button>
         </div>
-        <button class="btn block" id="clockInBtn" disabled>Clock In</button>
+
+        <div class="section-title-row">
+          <div class="section-title">Aktivitas Terakhir</div>
+          <a href="#" class="see-all" data-tab="riwayat">Lihat semua</a>
+        </div>
+        <div class="rec-list" id="myToday"><div class="empty">Belum ada catatan hari ini.</div></div>
       </div>
 
-      <!-- SEDANG clock in -->
-      <div id="workingArea" class="hidden">
-        <button class="btn btn-clockout block" id="clockOutBtn">Clock Out</button>
+      <!-- ---------- TAB: RIWAYAT ---------- -->
+      <div class="tab-panel hidden" id="tab-riwayat">
+        <div class="section-title">Riwayat</div>
+        <div class="day-nav">
+          <button class="btn outline small" id="histPrevDay">‹</button>
+          <input type="date" id="histDate" />
+          <button class="btn outline small" id="histNextDay">›</button>
+        </div>
+        <div class="rec-list" id="histList"><div class="empty">Memuat…</div></div>
       </div>
 
-      <div class="section-title">Ringkasan bulan ini</div>
-      <div class="toolbar" style="justify-content:center; margin-bottom:12px;">
-        <button class="btn outline small" id="sumPrevMonth">‹</button>
-        <div class="muted mono" id="sumMonthLabel" style="min-width:130px; text-align:center;">—</div>
-        <button class="btn outline small" id="sumNextMonth">›</button>
+      <!-- ---------- TAB: RINGKASAN ---------- -->
+      <div class="tab-panel hidden" id="tab-ringkasan">
+        <div class="section-title">Ringkasan bulan ini</div>
+        <div class="toolbar" style="justify-content:center; margin-bottom:12px;">
+          <button class="btn outline small" id="sumPrevMonth">‹</button>
+          <div class="muted mono" id="sumMonthLabel" style="min-width:130px; text-align:center;">—</div>
+          <button class="btn outline small" id="sumNextMonth">›</button>
+        </div>
+        <p class="hint-note">ℹ️ Gaji dihitung per sesi clock in/out, dibulatkan ke bawah ke kelipatan 30 menit (sesi di bawah 30 menit belum terhitung).</p>
+        <div class="kpi-row" id="mySummaryKpi"></div>
       </div>
-      <p class="hint-note">ℹ️ Gaji dihitung per sesi clock in/out, dibulatkan ke bawah ke kelipatan 30 menit (sesi di bawah 30 menit belum terhitung).</p>
-      <div class="kpi-row" id="mySummaryKpi"></div>
 
-      <div class="section-title">Riwayat hari ini</div>
-      <div class="rec-list" id="myToday"><div class="empty">Belum ada catatan hari ini.</div></div>
-
-      <div class="linkrow">
-        <a href="#" id="changePassLink">Ganti password</a>
-        <span id="adminLinkWrap" class="hidden"> · <a href="/admin">Dashboard admin</a></span>
+      <!-- ---------- TAB: PROFIL ---------- -->
+      <div class="tab-panel hidden" id="tab-profil">
+        <div class="section-title">Profil</div>
+        <div class="profile-card">
+          <div class="avatar big" id="avatarInitialBig">—</div>
+          <div class="profile-name" id="profName">—</div>
+          <div class="profile-role" id="profRole">—</div>
+        </div>
+        <div class="profile-list">
+          <a href="#" class="profile-item" id="changePassLink">
+            <span>Ganti password</span><span class="chev">›</span>
+          </a>
+          <a href="/admin" class="profile-item hidden" id="adminLinkWrap">
+            <span>Dashboard admin</span><span class="chev">›</span>
+          </a>
+        </div>
+        <button class="btn outline block" id="logoutBtnProfil">Keluar</button>
       </div>
-    </div>
+
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="home"><span class="nav-ico">🏠</span><span>Home</span></button>
+      <button class="nav-btn" data-tab="riwayat"><span class="nav-ico">🕓</span><span>Riwayat</span></button>
+      <button class="nav-btn" data-tab="ringkasan"><span class="nav-ico">📊</span><span>Ringkasan</span></button>
+      <button class="nav-btn" data-tab="profil"><span class="nav-ico">👤</span><span>Profil</span></button>
+    </nav>
   </section>
 
   <div id="toast"></div>

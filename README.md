@@ -76,12 +76,30 @@ Aplikasi ini butuh server Node yang hidup terus + tempat simpan database.
 Pilihan termudah:
 
 ### Opsi A — Render.com (ada file blueprint siap pakai)
+> ⚠️ Plan **free** Render **tidak bisa** pasang persistent disk sama sekali
+> (fitur disk cuma ada di plan berbayar) dan servicenya auto-sleep kalau
+> nganggur 15 menit. Kalau dipaksa pakai plan free, data absensi (file
+> SQLite) bisa ke-reset tiap restart/redeploy. Karena itu `render.yaml` di
+> sini sudah diset ke plan **starter** (~$7/bulan) — paling simpel buat
+> data yang aman & service yang selalu nyala, tanpa perlu ngurus server
+> sendiri.
+
 1. Push repo ke GitHub (langkah di atas).
-2. Di [Render](https://render.com): **New +** → **Blueprint** → pilih repo ini.
-3. Render membaca `render.yaml`: otomatis membuat web service, secret, dan
-   **persistent disk** di `/data` supaya data absensi tidak hilang saat restart.
-4. Setelah live, jalankan seed admin sekali lewat menu **Shell** service:
+2. Tambahkan metode pembayaran di akun Render kamu (Settings → Billing) —
+   dibutuhkan karena plan starter berbayar.
+3. Di [Render](https://render.com): **New +** → **Blueprint** → pilih repo ini.
+4. Render membaca `render.yaml`: otomatis membuat web service plan
+   **starter**, secret, dan **persistent disk** di `/data` supaya data
+   absensi tidak hilang saat restart maupun redeploy.
+5. Setelah live, jalankan seed admin sekali lewat menu **Shell** service:
    `npm run seed`.
+6. Cek tab **Disks** di dashboard service — pastikan ada 1 disk (`turu-data`,
+   1GB) ter-mount ke `/data`. Itu tandanya data sudah aman.
+
+> Sudah pernah deploy duluan pakai plan free? Ganti instance type-nya ke
+> **Starter** lewat **Settings → Instance Type** di dashboard service, lalu
+> redeploy (Manual Deploy → Deploy latest commit) supaya `render.yaml`
+> yang baru (dengan blok disk) ikut diproses dan disknya benar-benar dibuat.
 
 ### Opsi B — Railway.app
 1. New Project → Deploy from GitHub repo.

@@ -1,12 +1,17 @@
-# Blueprint deploy ke Render.com (gratis/berbayar).
+# Blueprint deploy ke Render.com.
 # Cara pakai: push repo ke GitHub → di Render pilih "New +" → "Blueprint" →
 # arahkan ke repo ini. Render akan membaca file ini otomatis.
+#
+# PENTING: plan "starter" (berbayar, ~$7/bulan) dipakai karena plan "free"
+# Render TIDAK BISA pasang persistent disk sama sekali — filesystem-nya
+# hilang tiap restart/redeploy, jadi data absensi bisa ke-reset. Plan
+# starter ke atas: disk beneran persisten + service tidak pernah sleep.
 
 services:
   - type: web
     name: turu-clock
     runtime: node
-    plan: free
+    plan: starter
     buildCommand: npm install
     startCommand: node src/server.js
     envVars:
