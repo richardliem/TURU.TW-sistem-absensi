@@ -465,8 +465,11 @@ app.post('/api/members', requireAuth, requireAdmin, (req, res) => {
     'INSERT INTO users (username, name, password_hash, role, rate_live, rate_admin) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(username, name, hashPassword(password), role, rateLive, rateAdmin);
 
+  // effective_from ditaruh jauh di masa lalu (bukan "hari ini"), soalnya
+  // member baru bisa langsung diisi sesi yang di-backdate (mis. mulihin
+  // data lama) — tarifnya harus tetap berlaku buat sesi-sesi itu juga.
   db.prepare('INSERT INTO rate_history (user_id, rate_live, rate_admin, effective_from) VALUES (?, ?, ?, ?)')
-    .run(info.lastInsertRowid, rateLive, rateAdmin, taiwanDateString());
+    .run(info.lastInsertRowid, rateLive, rateAdmin, '2000-01-01');
 
   const created = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
   logAudit('member', info.lastInsertRowid, 'create', req.user, null, auditableUser(created));

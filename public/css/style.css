@@ -361,9 +361,23 @@ a.btn, .tab, .job-btn { touch-action: manipulation; }
 /* ============================================================
    ADMIN
    ============================================================ */
-.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; margin: 18px 0; overflow-x: auto; }
-.tab { flex: 1; white-space: nowrap; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); background: transparent; transition: background .15s, color .15s; }
+.tabs {
+  display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px; margin: 18px 0;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 0 0 auto; white-space: nowrap; padding: 10px 16px; border-radius: 999px;
+  font-weight: 600; font-size: 14px; color: var(--muted); background: transparent;
+  transition: background .15s, color .15s;
+}
 .tab.active { background: var(--accent-gradient); color: #fff; box-shadow: 0 6px 16px rgba(168,85,247,.3); }
+
+@media (max-width: 640px) {
+  .toolbar .field { flex: 1 1 100%; }
+  .toolbar > .btn, .toolbar > button { flex: 1 1 auto; }
+}
 
 .board-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 720px) { .board-grid { grid-template-columns: 1fr; } }
