@@ -349,7 +349,7 @@ function getSummaryData(reqUser, query) {
     }
     const e = map.get(r.user_id);
     const dur = r.duration_minutes || 0;
-    const paidMinutes = Math.floor(dur / 30) * 30;
+    const paidMinutes = r.job === 'LIVE' ? Math.floor(dur / 30) * 30 : dur;
     const rate = rateAt(r.user_id, taiwanDateString(new Date(r.clock_in)));
     const rateForJob = r.job === 'LIVE' ? rate.rate_live : rate.rate_admin;
     const gaji = round2((paidMinutes / 60) * rateForJob);
