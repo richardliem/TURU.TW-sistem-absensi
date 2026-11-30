@@ -22,6 +22,8 @@ app.use(cookieParser());
 app.set('trust proxy', 1); // agar cookie secure benar di belakang proxy (Render/Railway)
 
 const JOBS = ['LIVE', 'ADMIN'];
+// Harga per resi ($). Default 20/3 = 6.666666666666667. Bisa diubah lewat env RESI_PRICE.
+const RESI_PRICE = Number(process.env.RESI_PRICE) || 20 / 3;
 
 // ---------- Util ----------
 function publicUser(u) {
@@ -218,12 +220,12 @@ app.get('/api/records/export.csv', requireAuth, requireAdmin, (req, res) => {
     ORDER BY r.clock_in ASC
   `).all(startUTC, endUTC);
 
-  const header = ['Nama', 'Username', 'Pekerjaan', 'Clock In (UTC)', 'Clock Out (UTC)', 'Durasi (menit)', 'Durasi', 'Catatan', 'Bonus'];
+  const header = ['Nama', 'Username', 'Pekerjaan', 'Clock In (UTC)', 'Clock Out (UTC)', 'Durasi (menit)', 'Durasi', 'Catatan', 'Bonus', 'Resi'];
   const lines = [header.join(',')];
   for (const r of rows) {
     const cells = [
       r.user_name, r.username, r.job, r.clock_in, r.clock_out || '',
-      r.duration_minutes ?? '', fmtHours(r.duration_minutes), (r.note || '').replace(/"/g, '""'), r.bonus || 0,
+      r.duration_minutes ?? '', fmtHours(r.duration_minutes), (r.note || '').replace(/"/g, '""'), r.bonus || 0, r.resi || 0,
     ].map((c) => `"${String(c)}"`);
     lines.push(cells.join(','));
   }
@@ -247,14 +249,15 @@ app.put('/api/records/:id', requireAuth, requireAdmin, (req, res) => {
   }
   const note = req.body.note !== undefined ? req.body.note : rec.note;
   const bonus = req.body.bonus !== undefined ? Math.max(0, Number(req.body.bonus) || 0) : rec.bonus;
+  const resi = req.body.resi !== undefined ? Math.max(0, Math.floor(Number(req.body.resi) || 0)) : (rec.resi || 0);
   const dur = clockOut ? minutesBetween(clockIn, clockOut) : null;
   const nowISO = new Date().toISOString();
 
   db.prepare(`
     UPDATE clock_records
-    SET job = ?, clock_in = ?, clock_out = ?, duration_minutes = ?, note = ?, bonus = ?, updated_at = ?
+    SET job = ?, clock_in = ?, clock_out = ?, duration_minutes = ?, note = ?, bonus = ?, resi = ?, updated_at = ?
     WHERE id = ?
-  `).run(job, clockIn, clockOut, dur, note, bonus, nowISO, rec.id);
+  `).run(job, clockIn, clockOut, dur, note, bonus, resi, nowISO, rec.id);
 
   const updated = db.prepare('SELECT * FROM clock_records WHERE id = ?').get(rec.id);
   logAudit('clock_record', rec.id, 'update', req.user, rec, updated);
@@ -305,7 +308,7 @@ function getSummaryData(reqUser, query) {
   }
 
   const rawRows = db.prepare(`
-    SELECT r.user_id, r.job, r.clock_in, r.duration_minutes, r.bonus, r.updated_at, u.name, u.username
+    SELECT r.user_id, r.job, r.clock_in, r.duration_minutes, r.bonus, r.resi, r.updated_at, u.name, u.username
     FROM clock_records r JOIN users u ON u.id = r.user_id
     WHERE ${clauses.join(' AND ')}
     ORDER BY u.name ASC, r.clock_in ASC
@@ -344,7 +347,7 @@ function getSummaryData(reqUser, query) {
       map.set(r.user_id, {
         user_id: r.user_id, name: r.name, username: r.username,
         LIVE: 0, ADMIN: 0, sesiLive: 0, sesiAdmin: 0, sesi: 0, total: 0,
-        gajiLive: 0, gajiAdmin: 0, bonus: 0, editedAfterLock: false,
+        gajiLive: 0, gajiAdmin: 0, bonus: 0, resi: 0, editedAfterLock: false,
       });
     }
     const e = map.get(r.user_id);
@@ -361,14 +364,18 @@ function getSummaryData(reqUser, query) {
     const gajiKey = r.job === 'LIVE' ? 'gajiLive' : 'gajiAdmin';
     e[gajiKey] = round2(e[gajiKey] + gaji);
     e.bonus = round2(e.bonus + (r.bonus || 0));
+    e.resi += r.resi || 0;
     if (lockInfo && r.updated_at && r.updated_at > lockInfo.locked_at) e.editedAfterLock = true;
   }
 
   const summary = [...map.values()]
-    .map((e) => ({ ...e, totalGaji: round2(e.gajiLive + e.gajiAdmin + e.bonus) }))
+    .map((e) => {
+      const bonusResi = round2(e.resi * RESI_PRICE);
+      return { ...e, bonusResi, totalGaji: round2(e.gajiLive + e.gajiAdmin + e.bonus + bonusResi) };
+    })
     .sort((a, b) => b.total - a.total);
 
-  return { from, to, month, lock: lockInfo, summary };
+  return { from, to, month, lock: lockInfo, resiPrice: RESI_PRICE, summary };
 }
 
 app.get('/api/summary', requireAuth, (req, res) => {
@@ -380,13 +387,13 @@ app.get('/api/summary/export.csv', requireAuth, requireAdmin, (req, res) => {
   const data = getSummaryData(req.user, req.query);
   const header = [
     'Nama', 'Username', 'Menit LIVE', 'Sesi LIVE', 'Menit ADMIN', 'Sesi ADMIN', 'Total Menit',
-    'Gaji LIVE', 'Gaji ADMIN', 'Bonus', 'Total Gaji',
+    'Gaji LIVE', 'Gaji ADMIN', 'Bonus', 'Jumlah Resi', 'Bonus Resi', 'Total Gaji',
   ];
   const lines = [header.join(',')];
   for (const r of data.summary) {
     const cells = [
       r.name, r.username, r.LIVE, r.sesiLive, r.ADMIN, r.sesiAdmin, r.total,
-      r.gajiLive, r.gajiAdmin, r.bonus, r.totalGaji,
+      r.gajiLive, r.gajiAdmin, r.bonus, r.resi, r.bonusResi, r.totalGaji,
     ].map((c) => `"${String(c)}"`);
     lines.push(cells.join(','));
   }
