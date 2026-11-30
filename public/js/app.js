@@ -38,6 +38,7 @@ function dur(min) {
   const h = Math.floor(min / 60), m = min % 60;
   return h > 0 ? `${h}j ${m}m` : `${m}m`;
 }
+function fmtMoney(n) { return '$' + Number(n || 0).toFixed(2); }
 function elapsedHMS(fromISO) {
   let s = Math.max(0, Math.floor((Date.now() - new Date(fromISO)) / 1000));
   const h = String(Math.floor(s / 3600)).padStart(2, '0');
@@ -101,7 +102,7 @@ async function loadStatus() {
 }
 
 async function loadMyToday() {
-  const { records } = await api('/api/records'); // default: hari ini, milik sendiri
+  const { records } = await api('/api/records?mine=1'); // hari ini, milik sendiri
   const box = document.getElementById('myToday');
   if (!records.length) {
     box.innerHTML = '<div class="empty">Belum ada catatan hari ini.</div>';
@@ -140,14 +141,20 @@ function shiftMonth(monthStr, delta) {
 async function loadMySummary() {
   if (!summaryMonth) summaryMonth = twMonthString();
   document.getElementById('sumMonthLabel').textContent = monthLabel(summaryMonth);
-  const { summary } = await api('/api/summary?month=' + summaryMonth);
-  const mine = summary[0] || { sesiLive: 0, LIVE: 0, sesiAdmin: 0, ADMIN: 0, total: 0 };
+  const { summary } = await api('/api/summary?mine=1&month=' + summaryMonth);
+  const mine = summary[0] || { sesiLive: 0, LIVE: 0, sesiAdmin: 0, ADMIN: 0, total: 0, gajiLive: 0, gajiAdmin: 0, bonus: 0, resi: 0, bonusResi: 0, totalGaji: 0 };
   document.getElementById('mySummaryKpi').innerHTML = `
     <div class="kpi"><div class="label">Sesi LIVE</div><div class="value mono" style="color:var(--live)">${mine.sesiLive || 0}</div></div>
     <div class="kpi"><div class="label">Jam LIVE</div><div class="value mono" style="color:var(--live)">${dur(mine.LIVE)}</div></div>
     <div class="kpi"><div class="label">Sesi ADMIN</div><div class="value mono" style="color:var(--admin)">${mine.sesiAdmin || 0}</div></div>
     <div class="kpi"><div class="label">Jam ADMIN</div><div class="value mono" style="color:var(--admin)">${dur(mine.ADMIN)}</div></div>
     <div class="kpi"><div class="label">Total jam</div><div class="value mono">${dur(mine.total)}</div></div>
+    <div class="kpi"><div class="label">Gaji LIVE</div><div class="value mono" style="color:var(--live)">${fmtMoney(mine.gajiLive)}</div></div>
+    <div class="kpi"><div class="label">Gaji ADMIN</div><div class="value mono" style="color:var(--admin)">${fmtMoney(mine.gajiAdmin)}</div></div>
+    <div class="kpi"><div class="label">Jumlah resi</div><div class="value mono">${mine.resi || 0}</div></div>
+    <div class="kpi"><div class="label">Bonus resi</div><div class="value mono">${fmtMoney(mine.bonusResi)}</div></div>
+    <div class="kpi"><div class="label">Bonus</div><div class="value mono">${fmtMoney(mine.bonus)}</div></div>
+    <div class="kpi"><div class="label">Total gaji</div><div class="value mono">${fmtMoney(mine.totalGaji)}</div></div>
   `;
 }
 document.getElementById('sumPrevMonth').addEventListener('click', () => {
@@ -176,7 +183,7 @@ async function loadHistory() {
   document.getElementById('histDate').value = histDate;
   const box = document.getElementById('histList');
   box.innerHTML = '<div class="empty">Memuat…</div>';
-  const { records } = await api('/api/records?from=' + histDate + '&to=' + histDate);
+  const { records } = await api('/api/records?mine=1&from=' + histDate + '&to=' + histDate);
   if (!records.length) {
     box.innerHTML = '<div class="empty">Tidak ada catatan pada tanggal ini.</div>';
     return;
